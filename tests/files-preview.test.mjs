@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,rm,readFile,writeFile} from 'node:fs/promises';
+import {mkdtemp,rm,readFile,writeFile,realpath} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {once} from 'node:events';
@@ -8,7 +8,7 @@ import {BridgeCore} from '../src/core.mjs';
 import {makeMcpApp} from '../src/mcp.mjs';
 
 test('Files Preview starts paused, rejects execution and advertises only file tools',async t=>{
-  const root=await mkdtemp(path.join(os.tmpdir(),'pcbridge-files-preview-'));
+  const root=await realpath(await mkdtemp(path.join(os.tmpdir(),'pcbridge-files-preview-')));
   t.after(()=>rm(root,{recursive:true,force:true}));
   const dataDir=path.join(root,'state'),workspaceDir=path.join(root,'shared');
   const core=await new BridgeCore({dataDir,workspaceDir,filesPreview:true}).init();
