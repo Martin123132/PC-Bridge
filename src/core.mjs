@@ -512,11 +512,11 @@ export class BridgeCore extends EventEmitter {
   }
 }
 
-export function runNodeTests({root,task,nodeExecutable,electronNode,signal}) {
+export function runNodeTests({root,task,nodeExecutable,electronNode,signal,spawnChild=spawn}) {
   return new Promise((resolve,reject)=>{
     const env=Object.fromEntries(Object.entries(process.env).filter(([key])=>/^(SystemRoot|WINDIR|TEMP|TMP)$/i.test(key)));
     if(electronNode)env.ELECTRON_RUN_AS_NODE='1';
-    const child=spawn(nodeExecutable,['--test','--test-isolation=none',task],{cwd:root,env,windowsHide:true,stdio:['ignore','pipe','pipe'],shell:false});
+    const child=spawnChild(nodeExecutable,['--test','--test-isolation=none',task],{cwd:root,env,windowsHide:true,stdio:['ignore','pipe','pipe'],shell:false});
     let stdout='',stderr='',total=0,stopped=null;
     const stop=reason=>{if(stopped)return;stopped=reason;child.kill();};
     const abort=()=>stop('Cancelled or access expired.'); signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();

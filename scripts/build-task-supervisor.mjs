@@ -1,0 +1,10 @@
+import {spawnSync} from 'node:child_process';
+import {mkdirSync} from 'node:fs';
+import path from 'node:path';
+if(process.platform!=='win32'||!process.env.WINDIR)throw Error('Build the x64 task supervisor on Windows.');
+const out=path.resolve('release','standalone');
+mkdirSync(out,{recursive:true});
+const compiler=path.join(process.env.WINDIR,'Microsoft.NET','Framework64','v4.0.30319','csc.exe');
+const r=spawnSync(compiler,['/nologo','/optimize+','/platform:x64','/out:'+path.join(out,'pcbridge-task-supervisor.exe'),path.resolve('scripts','pcbridge-task-supervisor.cs')],{stdio:'inherit',windowsHide:true});
+if(r.error)throw r.error;
+process.exit(r.status??1);

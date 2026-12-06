@@ -17,6 +17,7 @@ import { buildSafeDiagnosticReport } from '../src/diagnostics.mjs';
 import { ClientRegistry, CHATGPT_CLIENT_RECORD_ID } from '../src/client-registry.mjs';
 import { workSessionsFor } from '../src/work-sessions.mjs';
 import { startClockDisplay } from '../src/ditto-clock-display.mjs';
+import { windowsRunners } from '../src/windows-runners.mjs';
 import { createSiriController } from '../src/siri-connection.mjs';
 
 const root=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -31,7 +32,7 @@ async function boot(){
   const dataDir=app.getPath('userData');await mkdir(dataDir,{recursive:true});
   if(smoke&&process.argv.includes('--smoke-corrupt-vault')){const smokeVaultDir=path.join(dataDir,'vault');await mkdir(smokeVaultDir,{recursive:true});await writeFile(path.join(smokeVaultDir,'vault.sqlite'),'not a sqlite database',{flag:'wx'});}
   const vault=Vault.open({dataDir});
-  const core=await new BridgeCore({dataDir,workspaceDir:smoke?path.join(dataDir,'Workspace'):path.join(app.getPath('documents'),'PC Bridge Workspace'),nodeExecutable:process.execPath,electronNode:true,vault}).init();
+  const core=await new BridgeCore({dataDir,workspaceDir:smoke?path.join(dataDir,'Workspace'):path.join(app.getPath('documents'),'PC Bridge Workspace'),nodeExecutable:process.execPath,electronNode:true,vault,...windowsRunners(path.join(app.isPackaged?process.resourcesPath:path.join(root,'release','standalone'),'pcbridge-task-supervisor.exe'))}).init();
   const protectedBridge=installProtectedBridge(core,dataDir);
   const clients=await new ClientRegistry({dataDir,core}).init();
   const workSessions=workSessionsFor(core);await workSessions.ready;

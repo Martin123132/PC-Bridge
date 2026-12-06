@@ -66,3 +66,16 @@ Record:
 - screenshots of any error.
 
 Do not send runtime keys, full Claude MCP URLs or other connector secrets in screenshots/messages.
+
+## PC Bridge-owned runner (source candidate)
+
+The newer candidate keeps the standard tool interface and uses a Windows job
+supervisor packaged with PC Bridge. Ordinary tests, project tasks, commands and
+managed processes do not consult private runtime registration. The supervisor
+limits task lifetime, not what authorized Windows commands can access. Existing
+access modes, client ceilings and local approval rules still apply. The optional
+protected-work feature is separate.
+
+The packaged desktop smoke passes with an empty Local AppData location and a
+disposable profile. A normal clean installer run and live ChatGPT connection are
+separate checks, not implied by that smoke.

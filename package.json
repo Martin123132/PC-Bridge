@@ -17,10 +17,11 @@
     "zod": "4.4.3"
   },
   "scripts": {
-    "start": "electron .",
+    "start": "npm run build:supervisor && electron .",
     "test": "node --test tests/*.test.mjs",
     "verify:release": "node scripts/verify-release.mjs",
-    "build:win": "electron-builder --win --x64"
+    "build:win": "npm run build:supervisor && electron-builder --win --x64",
+    "build:supervisor": "node scripts/build-task-supervisor.mjs"
   },
   "devDependencies": {
     "electron": "^44.4.3",
@@ -64,6 +65,10 @@
       {
         "from": "vendor/tunnel-client.spdx.json",
         "to": "vendor/tunnel-client.spdx.json"
+      },
+      {
+        "from": "release/standalone/pcbridge-task-supervisor.exe",
+        "to": "pcbridge-task-supervisor.exe"
       }
     ],
     "win": {

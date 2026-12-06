@@ -23,11 +23,11 @@ function killTree(system, child) { child.kill(); }
 
 const redact = text => String(text).replace(/sk-[A-Za-z0-9_-]{12,}/g,'[REDACTED KEY]').replace(/(Bearer\s+)[A-Za-z0-9._~-]{12,}/gi,'$1[REDACTED]');
 
-export function runCommand({ shell, command, cwd, timeout_seconds = 60, nodeExecutable = process.execPath, electronNode = false, signal }) {
+export function runCommand({ shell, command, cwd, timeout_seconds = 60, nodeExecutable = process.execPath, electronNode = false, signal, spawnChild=spawn }) {
   const {system,executable,args,env}=invocation(shell,command,nodeExecutable,electronNode);
   return new Promise((resolve, reject) => {
     if (signal?.aborted) { resolve({exit_code:null,stdout:'',stderr:'',stopped:'Cancelled before starting.',provenance:'untrusted_process_output',instruction_authority:false}); return; }
-    const child = spawn(executable, args, { cwd, env, windowsHide: true, shell: false, stdio: ['ignore','pipe','pipe'] });
+    const child = spawnChild(executable, args, { cwd, env, windowsHide: true, shell: false, stdio: ['ignore','pipe','pipe'] });
     const decoders = {stdout:new StringDecoder('utf8'),stderr:new StringDecoder('utf8')};
     const output = {stdout:'',stderr:''}; let bytes = 0, stopped = null;
     const stop = reason => { if (stopped) return; stopped = reason; killTree(system,child); };
@@ -45,12 +45,12 @@ export function runCommand({ shell, command, cwd, timeout_seconds = 60, nodeExec
   });
 }
 
-export function runManagedCommand({ shell, command, cwd, max_runtime_seconds = 3600, nodeExecutable = process.execPath, electronNode = false, signal, onStart = () => {}, onOutput = () => {} }) {
+export function runManagedCommand({ shell, command, cwd, max_runtime_seconds = 3600, nodeExecutable = process.execPath, electronNode = false, signal, onStart = () => {}, onOutput = () => {}, spawnChild=spawn }) {
   const {system,executable,args,env}=invocation(shell,command,nodeExecutable,electronNode);
   const TAIL_LIMIT=32768;
   return new Promise((resolve,reject)=>{
     if(signal?.aborted){resolve({exit_code:null,stdout_tail:'',stderr_tail:'',stopped:'Cancelled before starting.',output_truncated:false,provenance:'untrusted_process_output',instruction_authority:false});return;}
-    const child=spawn(executable,args,{cwd,env,windowsHide:true,shell:false,stdio:['ignore','pipe','pipe']});
+    const child=spawnChild(executable,args,{cwd,env,windowsHide:true,shell:false,stdio:['ignore','pipe','pipe']});
     const decoders={stdout:new StringDecoder('utf8'),stderr:new StringDecoder('utf8')};
     const tails={stdout:'',stderr:''};const dropped={stdout:0,stderr:0};let stopped=null;
     const publish=()=>onOutput({stdout_tail:redact(tails.stdout),stderr_tail:redact(tails.stderr),output_truncated:Boolean(dropped.stdout||dropped.stderr),dropped_bytes:{...dropped}});
@@ -76,12 +76,12 @@ export function runManagedCommand({ shell, command, cwd, max_runtime_seconds = 3
   });
 }
 
-export function runManagedNodeTask({ root, task, max_runtime_seconds = 3600, nodeExecutable = process.execPath, electronNode = false, signal, onStart = () => {}, onOutput = () => {} }) {
+export function runManagedNodeTask({ root, task, max_runtime_seconds = 3600, nodeExecutable = process.execPath, electronNode = false, signal, onStart = () => {}, onOutput = () => {}, spawnChild=spawn }) {
   const system=path.join(process.env.SystemRoot||'C:\\Windows','System32');const env=commandEnvironment(electronNode);
   const TAIL_LIMIT=32768;
   return new Promise((resolve,reject)=>{
     if(signal?.aborted){resolve({exit_code:null,stdout_tail:'',stderr_tail:'',stopped:'Cancelled before starting.',output_truncated:false,provenance:'untrusted_process_output',instruction_authority:false});return;}
-    const child=spawn(nodeExecutable,[task],{cwd:root,env,windowsHide:true,shell:false,stdio:['ignore','pipe','pipe']});
+    const child=spawnChild(nodeExecutable,[task],{cwd:root,env,windowsHide:true,shell:false,stdio:['ignore','pipe','pipe']});
     const decoders={stdout:new StringDecoder('utf8'),stderr:new StringDecoder('utf8')};const tails={stdout:'',stderr:''};const dropped={stdout:0,stderr:0};let stopped=null;
     const publish=()=>onOutput({stdout_tail:redact(tails.stdout),stderr_tail:redact(tails.stderr),output_truncated:Boolean(dropped.stdout||dropped.stderr),dropped_bytes:{...dropped}});
     const append=(channel,text)=>{tails[channel]+=text;if(Buffer.byteLength(tails[channel],'utf8')>TAIL_LIMIT){const buf=Buffer.from(tails[channel],'utf8');const excess=buf.length-TAIL_LIMIT;dropped[channel]+=excess;tails[channel]=buf.subarray(excess).toString('utf8');}publish();};
