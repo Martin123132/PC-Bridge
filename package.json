@@ -1,8 +1,7 @@
 {
   "name": "pc-bridge",
-  "productName": "PC Bridge Files Preview",
+  "productName": "PC Bridge",
   "version": "0.5.16",
-  "pcBridgeEdition": "public-files-preview",
   "description": "Connect AI conversations to Windows workspaces you control.",
   "author": "Two Hands Network Ltd",
   "private": true,
@@ -28,8 +27,8 @@
     "electron-builder": "^26.15.3"
   },
   "build": {
-    "appId": "uk.co.twohandsnetwork.pcbridge.filespreview",
-    "productName": "PC Bridge Files Preview",
+    "appId": "uk.co.twohandsnetwork.pcbridge",
+    "productName": "PC Bridge",
     "copyright": "Copyright © 2026 Two Hands Network Ltd",
     "asar": true,
     "directories": {
@@ -68,7 +67,7 @@
       }
     ],
     "win": {
-      "executableName": "PC Bridge Files Preview",
+      "executableName": "PC Bridge",
       "target": [
         {
           "target": "nsis",
@@ -89,9 +88,9 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "PC Bridge Files Preview",
-      "artifactName": "PC-Bridge-Files-Preview-Setup-${version}-Windows-x64.${ext}"
+      "shortcutName": "PC Bridge",
+      "artifactName": "PC-Bridge-Setup-${version}-Windows-x64.${ext}"
     },
-    "artifactName": "PC-Bridge-Files-Preview-${version}-Windows-x64.${ext}"
+    "artifactName": "PC-Bridge-${version}-Windows-x64.${ext}"
   }
 }
