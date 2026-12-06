@@ -276,8 +276,16 @@ async function boot(){
     try{
       await new Promise(resolve=>setTimeout(resolve,600));
       if(core.status().access_enabled||core.accessMode!=='read_only')throw Error('Files Preview should start paused in Read only.');
-      const view=await win.webContents.executeJavaScript('document.body.innerText');
-      if(!view.includes('Files Preview')||view.includes('Connect Siri'))throw Error('Unexpected first-run UI.');
+      let view;
+      for(let i=0;i<60;i++){
+        view=await win.webContents.executeJavaScript("({home:document.querySelector('#main .eyebrow')?.textContent, siriHidden:document.querySelector('[data-page=siri]')?.hidden, modeCount:document.querySelectorAll('.mode-option').length})");
+        if(view.home==='PC Bridge Files Preview'&&view.siriHidden&&view.modeCount===2)break;
+        await new Promise(resolve=>setTimeout(resolve,150));
+      }
+      if(view.home!=='PC Bridge Files Preview'||!view.siriHidden||view.modeCount!==2){
+        const rendererState=await win.webContents.executeJavaScript('window.bridge.call("state").then(s=>({files_preview:s.files_preview}),e=>({error:e.message}))');
+        throw Error('Unexpected first-run UI: '+JSON.stringify({view,rendererState}));
+      }
       const before=await win.webContents.executeJavaScript('window.bridge.call("enable",{mode:"full"}).then(()=>false,()=>true)');
       if(!before)throw Error('Unexpected Full access.');
       await core.enable('files_only');
