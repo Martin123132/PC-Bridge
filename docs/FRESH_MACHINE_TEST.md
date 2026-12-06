@@ -31,6 +31,27 @@ When connected, ask ChatGPT:
 
 If that succeeds, perform one harmless real-PC action that is permitted by the selected access mode.
 
+## December 2026 acceptance result
+
+- The public Siri Preview 1 installer and portable ZIP downloaded without
+  signing in and matched the published SHA-256 values.
+- The ordinary installer completed in an isolated Windows 11 VM as a
+  standard user with no prior PC Bridge install. In the installed app, access
+  started paused; selecting Read only and enabling it worked, and Pause
+  persisted. The network was disconnected during this test.
+- **Project Tasks is not accepted on a fresh Windows install.** The installed
+  package's smoke test could not run its locally pinned sample task because
+  the separately registered Chaff containment runtime was absent. Do not
+  bypass the guard or treat an existing developer workstation as a clean
+  install. A supported runtime installation and a second clean-machine pass
+  are required before marking this workflow ready.
+- Source tests covered a synthetic Siri pairing and verified that pausing and
+  rotating a pairing block the old access. This was a loopback test, not a
+  physical iPhone acceptance check.
+- A live ChatGPT connection, physical iPhone pairing, and actual browser
+  download/SmartScreen handling were not part of the offline VM test.
+
+
 ## What to report back
 
 Record:

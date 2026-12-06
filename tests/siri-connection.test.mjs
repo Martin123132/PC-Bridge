@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { createSiriController, selectSiriAddress } from '../src/siri-connection.mjs';
@@ -156,7 +156,8 @@ test('Siri controller reads Codex tasks and build receipts; opening results need
   assert.equal((await request(address,token,'review_accessibility_build')).status,403);
   assert.equal(launches.length,0);
   await controller.setEvidenceFolder(dataDir);
-  assert.equal(controller.snapshot().evidence_folder,dataDir);
+  const canonicalDataDir=await realpath(dataDir);
+  assert.equal(controller.snapshot().evidence_folder,canonicalDataDir);
   const after=await request(address,token,'accessibility_build');
   assert.equal(after.status,200);
   assert.match(await after.text(),/Saved build checks passed/);
@@ -166,7 +167,7 @@ test('Siri controller reads Codex tasks and build receipts; opening results need
   assert.match(await open.text(),/Opened the saved results folder/);
   assert.equal(launches.length,1);
   assert.match(launches[0],/explorer\.exe$/i);
-  assert.deepEqual(launchArgs[0],[path.join(dataDir,'output-attempt3')]);
+  assert.deepEqual(launchArgs[0],[path.join(canonicalDataDir,'output-attempt3')]);
   core.trustedAccess=false;
   assert.equal((await request(address,token,'codex_tasks')).status,403);
   assert.equal((await request(address,token,'review_accessibility_build')).status,403);
