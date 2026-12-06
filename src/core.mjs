@@ -51,13 +51,13 @@ export async function atomicJson(filename, value) {
 }
 
 export class BridgeCore extends EventEmitter {
-  constructor({ dataDir, workspaceDir = path.join(dataDir, 'Workspace'), nodeExecutable = process.execPath, electronNode = false, runner = runNodeTests, commandRunner = runCommand, processRunner = runManagedCommand, taskRunner = runManagedNodeTask, vault = null } = {}) {
-    super(); this.dataDir = dataDir; this.nodeExecutable = nodeExecutable; this.electronNode = electronNode; this.runner = runner;
+  constructor({ dataDir, workspaceDir = path.join(dataDir, 'Workspace'), nodeExecutable = process.execPath, electronNode = false, runner = runNodeTests, commandRunner = runCommand, processRunner = runManagedCommand, taskRunner = runManagedNodeTask, vault = null, filesPreview = false } = {}) {
+    super(); Object.defineProperty(this,'filesPreview',{value:filesPreview===true}); this.dataDir = dataDir; this.nodeExecutable = nodeExecutable; this.electronNode = electronNode; this.runner = runner;
     this.projects = []; this.jobs = []; this.checkpoints = []; this.leaseUntil = 0; this.lastSeen = null; this.verifiedAt = null;
     this.verificationCode = randomBytes(4).toString('hex').toUpperCase(); this.auditHash = '0'.repeat(64); this.auditCount = 0;
     this.queue = Promise.resolve(); this.controllers = new Map(); this.instance = randomUUID();
     this.jobLimits = {...DEFAULT_JOB_LIMITS};
-    this.workspaceDir = workspaceDir; this.trustedAccess = false; this.accessMode = 'full'; this.fullAccessAcknowledged = false; this.defaultProjectId = null; this.workspaceProjectId = null;
+    this.workspaceDir = workspaceDir; this.trustedAccess = false; this.accessMode = this.filesPreview ? 'read_only' : 'full'; this.fullAccessAcknowledged = false; this.defaultProjectId = null; this.workspaceProjectId = null;
     this.commandRunner = commandRunner; this.processRunner = processRunner; this.taskRunner = taskRunner; this.executions = new Map(); this.projectQueues = new Map(); this.vault = vault; this.vaultError = null;
     this.workspaceGuard=randomBytes(16).toString('hex');this.workspaceGuardExpiresAt=0;
   }
@@ -73,6 +73,7 @@ export class BridgeCore extends EventEmitter {
       this.trustedAccess = saved.trusted_access === true; this.accessMode = ACCESS_MODES.has(saved.access_mode) ? saved.access_mode : 'full'; this.fullAccessAcknowledged = saved.full_access_acknowledged === true; if(this.trustedAccess&&this.accessMode==='full'&&!this.fullAccessAcknowledged)this.trustedAccess=false; this.defaultProjectId = saved.default_project_id ?? null;
       for (const job of this.jobs) if (['pending','queued','running'].includes(job.state)) { job.state = 'interrupted'; job.error = 'App restarted. Check the result before submitting a new request; interrupted work is never replayed.'; }
     } catch (error) { if (error.code !== 'ENOENT') throw Error('Saved state could not be read. No access was granted.'); }
+    if(this.filesPreview && !['read_only','files_only'].includes(this.accessMode)){this.trustedAccess=false;this.accessMode='read_only';}
     try {
       const audit = await readFile(path.join(this.dataDir, 'receipts.jsonl'), 'utf8');
       for (const line of audit.split('\n').filter(Boolean)) {
@@ -111,9 +112,9 @@ export class BridgeCore extends EventEmitter {
     this.leaseTimer = setTimeout(() => void this.pause().catch(() => { this.leaseUntil = 0; this.emit('change'); }), minutes * 60000);
     this.leaseTimer.unref(); this.emit('change');
   }
-  validMode(mode) { if (!ACCESS_MODES.has(mode)) throw Error('Choose Full access, Project Tasks, Files only, Read only, or Read + approve changes.'); return mode; }
+  validMode(mode) { if(this.filesPreview&&!['read_only','files_only'].includes(mode))throw Error('Files Preview supports Read only and Files only.'); if (!ACCESS_MODES.has(mode)) throw Error('Choose Full access, Project Tasks, Files only, Read only, or Read + approve changes.'); return mode; }
   requireFullAccessAcknowledgement(mode){if(mode==='full'&&!this.fullAccessAcknowledged)throw Error('Full access has not been acknowledged locally. Confirm the Full access warning in PC Bridge first.');}
-  async acknowledgeFullAccess(){return this.serial(async()=>{if(this.fullAccessAcknowledged)return this.status();this.fullAccessAcknowledged=true;await this.receipt('full_access_warning_acknowledged');await this.save();return this.status();});}
+  async acknowledgeFullAccess(){if(this.filesPreview)throw Error('Full access is unavailable in Files Preview.');return this.serial(async()=>{if(this.fullAccessAcknowledged)return this.status();this.fullAccessAcknowledged=true;await this.receipt('full_access_warning_acknowledged');await this.save();return this.status();});}
   async setAccessMode(mode) {
     mode = this.validMode(mode);this.requireFullAccessAcknowledgement(mode);
     return this.serial(async () => {
@@ -153,6 +154,7 @@ export class BridgeCore extends EventEmitter {
   checkAccess() { if (!this.trustedAccess && Date.now() >= this.leaseUntil) throw Error('Access is paused. Resume access in PC Bridge.'); }
   checkRequestKind(kind) {
     this.checkAccess();
+    if(this.filesPreview&&kind!=='write')throw Error('Files Preview only accepts protected file writes; execution is unavailable.');
     if (MUTATING_KINDS.has(kind) && this.accessMode === 'read_only') throw Error('PC Bridge is in Read only mode. Writes, commands, tests and managed processes are blocked locally.');
     if (EXECUTION_KINDS.has(kind) && this.accessMode === 'files_only') throw Error('PC Bridge is in Files only mode. Commands, tests, project tasks and managed processes are blocked locally; shared file reads/writes remain available.');
     if (ARBITRARY_EXECUTION_KINDS.has(kind) && this.accessMode === 'project_tasks') throw Error('PC Bridge is in Project Tasks mode. Arbitrary commands and managed processes are blocked; only locally pinned project tasks/tests may execute.');
@@ -165,7 +167,7 @@ export class BridgeCore extends EventEmitter {
   status() {
     const enabled=this.trustedAccess || Date.now() < this.leaseUntil;
     const modeText=this.accessMode==='full'?'Full access: reads, writes, commands, tests and managed processes can run directly as your Windows user.':this.accessMode==='project_tasks'?'Project Tasks: protected file edits plus locally pinned project tasks/tests may run; arbitrary PowerShell, cmd, Node command text and arbitrary managed processes are blocked.':this.accessMode==='files_only'?'Files only: shared workspace file reads/writes are available with file-tool protections; commands, tests, project tasks and managed processes are blocked locally.':this.accessMode==='read_only'?'Read only: shared workspace text can be listed/read; writes and execution are blocked.':'Read + approve changes: reads are automatic; every write, command, test, project task and managed process waits for local approval before execution.';
-    let vault_summary=null;try{vault_summary=this.vault?.summary()??null;}catch{} return { app:'PC Bridge', version:'0.5.16', instance_id:this.instance, access_enabled:enabled, access_expires_at:this.trustedAccess?null:this.leaseUntil?new Date(this.leaseUntil).toISOString():null, access_mode:this.accessMode, projects:this.publicProjects(), default_project_id:this.defaultProjectId, workspace_path:this.project().root, local_approval_required:this.accessMode==='approve_changes', arbitrary_shell_available:['full','approve_changes'].includes(this.accessMode), background_service_available:enabled&&['full','approve_changes'].includes(this.accessMode)&&this.jobLimits.max_background_services>0, job_capacity:this.jobCapacity(), scheduling_policy:'Ordinary jobs serialize per Git/workspace root. Background services use independent lanes only after explicit local approval of each command; they are not read-only or sandboxed. Limits are owner-only and apply to new requests.', project_task_execution_available:['full','approve_changes','project_tasks'].includes(this.accessMode), vault_available:Boolean(this.vault), vault_summary, build_channel:'private-alpha', full_access_acknowledged:this.fullAccessAcknowledged, workspace_guard_required_for_implicit_remote_project:true, access_model:modeText+' PC Bridge is not an OS sandbox; Pause access revokes all work.' };
+    let vault_summary=null;try{vault_summary=this.vault?.summary()??null;}catch{} return { app:'PC Bridge', version:'0.5.16', instance_id:this.instance, access_enabled:enabled, access_expires_at:this.trustedAccess?null:this.leaseUntil?new Date(this.leaseUntil).toISOString():null, access_mode:this.accessMode, projects:this.publicProjects(), default_project_id:this.defaultProjectId, workspace_path:this.project().root, local_approval_required:this.accessMode==='approve_changes', arbitrary_shell_available:['full','approve_changes'].includes(this.accessMode), background_service_available:enabled&&['full','approve_changes'].includes(this.accessMode)&&this.jobLimits.max_background_services>0, job_capacity:this.jobCapacity(), scheduling_policy:'Ordinary jobs serialize per Git/workspace root. Background services use independent lanes only after explicit local approval of each command; they are not read-only or sandboxed. Limits are owner-only and apply to new requests.', project_task_execution_available:['full','approve_changes','project_tasks'].includes(this.accessMode), vault_available:Boolean(this.vault), vault_summary, build_channel:this.filesPreview?'files-preview':'private-alpha',files_preview:this.filesPreview, full_access_acknowledged:this.fullAccessAcknowledged, workspace_guard_required_for_implicit_remote_project:true, access_model:modeText+' PC Bridge is not an OS sandbox; Pause access revokes all work.' };
   }
   snapshot() { return { ...this.status(), projects: this.projects, jobs: this.jobs.map(j => ({ ...j, content: j.content, before: j.before })), checkpoints: this.checkpoints.slice(-20), vault_error:this.vaultError, last_seen: this.lastSeen, verified_at: this.verifiedAt, verification_code: this.verificationCode, receipts: this.auditCount, receipt_head: this.auditHash }; }
   async addProject(root, name, task = null) {
@@ -396,6 +398,7 @@ export class BridgeCore extends EventEmitter {
   async approve(id,{backgroundConfirmed=false}={}){
     const prepared=await this.serial(async()=>{
       this.checkAccess();const job=this.jobs.find(j=>j.id===id);if(!job)throw Error('Job not found.');
+      if(this.filesPreview&&job.kind!=='write')throw Error('Execution is unavailable in Files Preview.');
       if(job.state!=='pending')return this.publicJob(job);
       if(this.accessMode==='read_only')throw Error('Read only mode blocks this action.');
       if(this.accessMode==='files_only'&&EXECUTION_KINDS.has(job.kind))throw Error('Files only mode blocks commands, tests, project tasks and managed processes.');
@@ -442,6 +445,7 @@ export class BridgeCore extends EventEmitter {
   async execute(id) {
     const job = await this.serial(async () => {
       this.checkAccess(); const job = this.jobs.find(j=>j.id===id); if (!job || job.state !== 'queued') throw Error('Request is no longer waiting to execute.');
+      if(this.filesPreview&&job.kind!=='write')throw Error('Execution is unavailable in Files Preview.');
       if(MUTATING_KINDS.has(job.kind) && this.accessMode==='read_only')throw Error('Read only mode blocks this action.');
       if(EXECUTION_KINDS.has(job.kind) && this.accessMode==='files_only')throw Error('Files only mode blocks commands, tests, project tasks and managed processes.');
       if(ARBITRARY_EXECUTION_KINDS.has(job.kind) && this.accessMode==='project_tasks')throw Error('Project Tasks mode blocks arbitrary commands and managed processes.');
