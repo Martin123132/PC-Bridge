@@ -85,6 +85,7 @@ Requirements:
 - Windows 10/11
 - Node.js
 - Git
+- Windows x64 with the built-in .NET Framework C# compiler (only when building from source)
 
 ```powershell
 git clone https://github.com/Martin123132/PC-Bridge.git
@@ -98,6 +99,7 @@ The repository includes the official OpenAI Windows tunnel client under `vendor/
 ## Test
 
 ```powershell
+npm run build:supervisor
 npm test
 npm run verify:release
 ```

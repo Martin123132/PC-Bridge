@@ -14,5 +14,20 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - run: npm run build:supervisor
       - run: npm test
       - run: npm run verify:release
+      - run: npm run build:win -- --dir
+      - name: Check packaged PC Bridge without private registration
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP ('pcbridge-smoke-' + [Guid]::NewGuid())
+          $env:LOCALAPPDATA = Join-Path $dir 'clean-local-appdata'
+          New-Item -ItemType Directory -Path $env:LOCALAPPDATA -Force | Out-Null
+          $app = Join-Path (Get-Location) 'release\win-unpacked\PC Bridge.exe'
+          $args = '--smoke-test --smoke-confirm-full --smoke-background-services --test-data-dir "' + $dir + '"'
+          $p = Start-Process -FilePath $app -ArgumentList $args -WindowStyle Hidden -PassThru
+          if (!$p.WaitForExit(100000)) { Stop-Process -Id $p.Id; throw 'Packaged smoke timed out' }
+          $result = Get-Content -LiteralPath (Join-Path $dir 'smoke-result.json') -Raw | ConvertFrom-Json
+          $result | ConvertTo-Json
+          if (!$result.ok -or !$result.project_tasks_ready -or !$result.direct_command -or $p.ExitCode -ne 0) { throw 'Packaged smoke failed' }
