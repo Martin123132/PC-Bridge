@@ -21,6 +21,9 @@ import { createSiriController } from '../src/siri-connection.mjs';
 
 const root=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const smoke=process.argv.includes('--smoke-test');
+const filesPreview=JSON.parse(await readFile(path.join(root,'package.json'),'utf8')).pcBridgeEdition==='public-files-preview';
+if(filesPreview){app.setName('PC Bridge Files Preview');app.setPath('userData',path.join(app.getPath('appData'),'PC Bridge Files Preview'));}
+const filesIPC=new Set(['state','chatView','chatReload','setAccessMode','setDefaultProject','jobDetail','vaultMonth','vaultDay','vaultSearch','vaultSnapshot','saveConnection','connect','disconnect','enable','pause','chooseProject','createProject','removeProject','reject','restore','openLink','openProject','copy','exportReport','workSessionSetting','workSessionResume']);
 const testDirIndex=process.argv.indexOf('--test-data-dir');
 if(testDirIndex>=0){if(!smoke)throw Error('Test data override is only available in smoke tests.');app.setPath('userData',path.resolve(process.argv[testDirIndex+1]));}
 if(!app.requestSingleInstanceLock()){app.quit();}else{void boot().catch(async error=>{if(smoke){await mkdir(app.getPath('userData'),{recursive:true});await atomicJson(path.join(app.getPath('userData'),'smoke-result.json'),{ok:false,error:redact(error.message)});}else dialog.showErrorBox('PC Bridge could not start',redact(error.message));app.exit(1);});}
@@ -31,12 +34,13 @@ async function boot(){
   const dataDir=app.getPath('userData');await mkdir(dataDir,{recursive:true});
   if(smoke&&process.argv.includes('--smoke-corrupt-vault')){const smokeVaultDir=path.join(dataDir,'vault');await mkdir(smokeVaultDir,{recursive:true});await writeFile(path.join(smokeVaultDir,'vault.sqlite'),'not a sqlite database',{flag:'wx'});}
   const vault=Vault.open({dataDir});
-  const core=await new BridgeCore({dataDir,workspaceDir:smoke?path.join(dataDir,'Workspace'):path.join(app.getPath('documents'),'PC Bridge Workspace'),nodeExecutable:process.execPath,electronNode:true,vault}).init();
-  const protectedBridge=installProtectedBridge(core,dataDir);
+  const core=await new BridgeCore({dataDir,workspaceDir:smoke?path.join(dataDir,'Workspace'):path.join(app.getPath('documents'),filesPreview?'PC Bridge Files Workspace':'PC Bridge Workspace'),nodeExecutable:process.execPath,electronNode:true,vault,filesPreview}).init();
+  const protectedBridge=filesPreview?{latched:false,status:()=>({state:'ordinary',protected_only:false,host_routes_blocked:false}),dispatch:(_name,_input,operation)=>operation(),stop:async()=>{}}:installProtectedBridge(core,dataDir);
+  if(filesPreview)core.chaffProtected=protectedBridge;
   const clients=await new ClientRegistry({dataDir,core}).init();
   const workSessions=workSessionsFor(core);await workSessions.ready;
-  const dittoClockDisplay=await startClockDisplay({workSessions,dataDir,isProtected:()=>core.chaffProtected.latched}).catch(()=>null);
-  const chaffControl=await startChaffControl({core,dataDir}).catch(()=>null);
+  const dittoClockDisplay=filesPreview?null:await startClockDisplay({workSessions,dataDir,isProtected:()=>core.chaffProtected.latched}).catch(()=>null);
+  const chaffControl=filesPreview?null:await startChaffControl({core,dataDir}).catch(()=>null);
   const siri=createSiriController({core,clients,dataDir,encrypt:text=>safeStorage.encryptString(text),decrypt:buffer=>safeStorage.decryptString(buffer)});
   // Explicit local launch option used only when the owner has requested trusted
   // access (also available as the single visible Enable button).
@@ -153,6 +157,7 @@ async function boot(){
   ipcMain.handle('pc-bridge',async(event,command,data)=>{
     if(event.sender!==win.webContents || event.senderFrame!==win.webContents.mainFrame || event.senderFrame.url!=='pcbridge://app/')throw Error('Untrusted app frame.');
     try{
+      if(filesPreview&&!filesIPC.has(command))throw Error('Unavailable in PC Bridge Files Preview.');
       switch(command){
         case 'jobDetail':{const job=core.jobs.find(j=>j.id===data?.id);if(!job)throw Error('Receipt not found.');return job;}
         case 'state':return {...state(),work_sessions:workSessions.snapshot()};
@@ -160,7 +165,7 @@ async function boot(){
         case 'workSessionResume':return workSessions.resume(data?.id,data?.period,true);
         case 'chatView':return setChatVisible(Boolean(data?.visible));
         case 'chatReload':return reloadChat({force:Boolean(data?.force)});
-        case 'setAccessMode':if(data?.mode==='full'&&!await confirmFullAccess())return{cancelled:true};return core.setAccessMode(data?.mode);
+        case 'setAccessMode':if(filesPreview)core.validMode(data?.mode);if(data?.mode==='full'&&!await confirmFullAccess())return{cancelled:true};return core.setAccessMode(data?.mode);
         case 'setDefaultProject':return core.setDefaultProject(data?.id);
         case 'vaultMonth':return vault.month(Number(data?.year),Number(data?.month));
         case 'vaultDay':return vault.day(String(data?.day||''));
@@ -208,7 +213,7 @@ async function boot(){
         case 'clientSetCeiling':{const record=clients.record(data?.id);if(data?.mode==='full'&&record.max_access_mode!=='full'){const answer=await dialog.showMessageBox(win,{type:'warning',buttons:['Cancel','Allow this AI up to Full access'],defaultId:0,cancelId:0,message:`Allow ${record.label} to use Full access when the global mode permits it?`,detail:'This client ceiling does not override the global PC Bridge mode, but when both permit it this AI may run arbitrary commands as your Windows user. PC Bridge is not an OS sandbox.'});if(answer.response!==1)return{cancelled:true};}await clients.setCeiling(record.id,data?.mode);return state();}
         case 'clientSelectRemote':if(remoteListener||publicTunnel.child)throw Error('Stop the temporary remote endpoint before switching AI clients.');await clients.selectRemote(data?.id);return state();
         case 'clientRemove':{const record=clients.record(data?.id);if(remoteClientRecordId===record.id&&(remoteListener||publicTunnel.child))throw Error('Stop the temporary remote endpoint before removing its AI client.');await clients.remove(record.id);return state();}
-        case 'enable':{const mode=data?.mode??core.accessMode;if(mode==='full'&&!await confirmFullAccess())return{cancelled:true};await core.enable(mode);if(!smoke && hasKey && !tunnel.child)await connectLocal();return state();}
+        case 'enable':{const mode=data?.mode??core.accessMode;if(filesPreview)core.validMode(mode);if(mode==='full'&&!await confirmFullAccess())return{cancelled:true};await core.enable(mode);if(!smoke && hasKey && !tunnel.child)await connectLocal();return state();}
         case 'pause':await core.pause();return state();
         case 'demo':return core.demo();
         case 'chooseProject':{
@@ -263,9 +268,35 @@ async function boot(){
   });
   await win.loadURL('pcbridge://app/');
   if(!smoke && hasKey && settings.tunnelId && core.trustedAccess)void connectLocal().catch(()=>changed());
-  if(!smoke && rememberedRemote?.provider==='maxoperf-guest-tunnel')void connectRemote({restore:true}).catch(()=>changed());
+  if(!filesPreview && !smoke && rememberedRemote?.provider==='maxoperf-guest-tunnel')void connectRemote({restore:true}).catch(()=>changed());
   win.on('close',event=>{if(quitting)return;event.preventDefault();win.hide();changed();});
   app.on('before-quit',event=>{if(quitting)return;event.preventDefault();quitting=true;clearInterval(chatSyncTimer);void siri.close().catch(()=>{}).then(()=>stopRemote()).catch(()=>{}).then(()=>stopLocal()).then(()=>protectedBridge.stop()).then(()=>chaffControl?.close()).then(()=>dittoClockDisplay?.close()).finally(()=>{vault.close();app.quit();});});
+  if(smoke&&filesPreview){
+    let ok=false;
+    try{
+      await new Promise(resolve=>setTimeout(resolve,600));
+      if(core.status().access_enabled||core.accessMode!=='read_only')throw Error('Files Preview should start paused in Read only.');
+      let view;
+      for(let i=0;i<60;i++){
+        view=await win.webContents.executeJavaScript("({home:document.querySelector('#main .eyebrow')?.textContent, siriHidden:document.querySelector('[data-page=siri]')?.hidden, modeCount:document.querySelectorAll('.mode-option').length})");
+        if(view.home==='PC Bridge Files Preview'&&view.siriHidden&&view.modeCount===2)break;
+        await new Promise(resolve=>setTimeout(resolve,150));
+      }
+      if(view.home!=='PC Bridge Files Preview'||!view.siriHidden||view.modeCount!==2){
+        const rendererState=await win.webContents.executeJavaScript('window.bridge.call("state").then(s=>({files_preview:s.files_preview}),e=>({error:e.message}))');
+        throw Error('Unexpected first-run UI: '+JSON.stringify({view,rendererState}));
+      }
+      const before=await win.webContents.executeJavaScript('window.bridge.call("enable",{mode:"full"}).then(()=>false,()=>true)');
+      if(!before)throw Error('Unexpected Full access.');
+      await core.enable('files_only');
+      const job=await core.submit('write',{project_id:core.workspaceProjectId,path:'files-preview-smoke.txt',content:'Files Preview fixture',expected_sha256:null,request_key:'files-preview-smoke'},{wait:true});
+      if(job.state!=='succeeded'||(await core.read(core.workspaceProjectId,'files-preview-smoke.txt')).content!=='Files Preview fixture')throw Error('Protected file write/read failed.');
+      await core.pause();
+      if(core.status().access_enabled)throw Error('Pause failed.');
+      await atomicJson(path.join(dataDir,'smoke-result.json'),{ok:true,files_preview:true,read_write:true,full_access_denied:true,paused:true});ok=true;
+    }catch(error){await atomicJson(path.join(dataDir,'smoke-result.json'),{ok:false,error:redact(error.message)});}
+    app.exit(ok?0:1);return;
+  }
   if(smoke){
     try{
       await new Promise(resolve=>setTimeout(resolve,500));

@@ -6,6 +6,19 @@ PC Bridge is a Windows desktop bridge that lets supported AI clients use locally
 
 > Early public preview — v0.5.16 Siri Preview 1
 
+## Standalone Files Preview (source)
+
+The latest source builds **PC Bridge Files Preview**, a separate Windows app
+and profile. It starts paused in Read only. When locally enabled, ChatGPT can
+list and read shared files, or make protected text edits in Files only mode.
+It cannot start commands, tests, Project Tasks or managed processes. Siri
+and external provider endpoints are deferred in this edition. No separate
+containment runtime is needed for these file features.
+
+The older Siri Preview download below is a different binary. A standalone
+installer is not yet published.
+
+
 ## Download for Windows x64
 
 Open the [public Siri Preview 1 release](https://github.com/Martin123132/PC-Bridge/releases/tag/v0.5.16-siri-preview.1).
