@@ -54,6 +54,12 @@ A successful response should report the real local PC Bridge state.
 
 ## 5. Harmless first action
 
-After the status check, try a harmless action appropriate to your selected permission mode, such as reading a demo file or opening a simple local program.
+Start in **Read only** and read a harmless sample file from the shared test workspace. A successful status response by itself does not prove that a file is readable.
 
 Remember: Full access runs commands as your Windows user.
+
+## 6. Pause and disconnect
+
+1. Select **Pause access** in PC Bridge, then repeat the sample-file read from the same chat. It should be denied. Pausing local work is distinct from deleting a cloud credential.
+2. In the ChatGPT setup page in PC Bridge, choose **Disconnect** to stop the local connection. If you no longer want the connection in ChatGPT, remove that app connection separately.
+3. Do not rely on dismissing a window as evidence that a connection or credential was revoked.
