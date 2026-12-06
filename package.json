@@ -10,11 +10,11 @@
   "main": "desktop/main.mjs",
   "dependencies": {
     "@maxoperf/tunnel": "0.1.1",
-    "@modelcontextprotocol/core": "2.0.0",
-    "@modelcontextprotocol/node": "2.0.0",
-    "@modelcontextprotocol/server": "2.0.0",
+    "@modelcontextprotocol/core": "2.4.0",
+    "@modelcontextprotocol/node": "2.1.2",
+    "@modelcontextprotocol/server": "2.4.0",
     "express": "5.2.1",
-    "zod": "4.4.3"
+    "zod": "4.6.7"
   },
   "scripts": {
     "start": "npm run build:supervisor && electron .",
