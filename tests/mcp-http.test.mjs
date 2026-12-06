@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { once } from 'node:events';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,7 +9,7 @@ import { BridgeCore } from '../src/core.mjs';
 import { makeMcpApp } from '../src/mcp.mjs';
 
 test('the loopback MCP transport lists the normal tools and returns bridge status', async t => {
-  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'pcbridge-transport-'));
+  const dataDir = await realpath(await mkdtemp(path.join(os.tmpdir(), 'pcbridge-transport-')));
   const core = new BridgeCore({ dataDir });
   await core.init();
   core.chaffProtected = { latched: false, dispatch: (_name, args, operation) => operation(args) };
