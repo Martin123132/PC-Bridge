@@ -2,28 +2,24 @@
 
 Use this checklist on a Windows PC that has not been used to develop this copy of PC Bridge.
 
-## Get the private release
+## Get the public preview
 
-While the repository is private, sign in to the company GitHub account and open the latest draft release for **Martin123132/PC-Bridge**.
+Use the [Siri Preview 1 release](https://github.com/Martin123132/PC-Bridge/releases/tag/v0.5.16-siri-preview.1).
+Download the Siri Preview Windows x64 installer and compare its SHA-256 with
+the release's SHA256SUMS.txt. The portable ZIP is available on the same page.
+The separate general v0.5.16 draft is not a public download.
 
-The current private preview is not code-signed. A Windows SmartScreen / Unknown publisher warning is therefore expected and should be recorded as part of this test.
+The public preview is unsigned; record any Windows publisher or SmartScreen
+warning without disabling protection. A package copied into an offline VM
+does not establish the signed-out browser-to-SmartScreen experience.
 
-Prefer the installer first:
-
-- `PC-Bridge-Setup-0.5.16-Windows-x64.exe`
-
-If installation is blocked or you specifically want to test the portable path, use:
-
-- `PC-Bridge-0.5.16-Windows-x64.zip`
-
-Check the SHA-256 values against `SHA256SUMS.txt`.
 
 ## First start
 
 1. Start PC Bridge.
 2. Confirm the window identifies itself as v0.5.16.
 3. Do not copy any configuration files from Martin's PC.
-4. Choose the permission mode you actually want for the test.
+4. Select **Read only** for the first connected test. Do not connect a production account to a QA machine.
 
 ## ChatGPT path
 
@@ -34,6 +30,27 @@ When connected, ask ChatGPT:
 `Use PC Bridge. Call bridge_status only. Report the actual provider, transport, client maximum authority, global access mode and active workspace. Do not run or modify anything.`
 
 If that succeeds, perform one harmless real-PC action that is permitted by the selected access mode.
+
+## December 2026 acceptance result
+
+- The public Siri Preview 1 installer and portable ZIP downloaded without
+  signing in and matched the published SHA-256 values.
+- The ordinary installer completed in an isolated Windows 11 VM as a
+  standard user with no prior PC Bridge install. In the installed app, access
+  started paused; selecting Read only and enabling it worked, and Pause
+  persisted. The network was disconnected during this test.
+- **Project Tasks is not accepted on a fresh Windows install.** The installed
+  package's smoke test could not run its locally pinned sample task because
+  the separately registered Chaff containment runtime was absent. Do not
+  bypass the guard or treat an existing developer workstation as a clean
+  install. A supported runtime installation and a second clean-machine pass
+  are required before marking this workflow ready.
+- Source tests covered a synthetic Siri pairing and verified that pausing and
+  rotating a pairing block the old access. This was a loopback test, not a
+  physical iPhone acceptance check.
+- A live ChatGPT connection, physical iPhone pairing, and actual browser
+  download/SmartScreen handling were not part of the offline VM test.
+
 
 ## What to report back
 

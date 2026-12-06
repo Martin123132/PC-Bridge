@@ -4,23 +4,24 @@
 
 PC Bridge is a Windows desktop bridge that lets supported AI clients use locally authorised tools on your own PC. The AI stays in the chat you already use; PC Bridge provides the controlled connection to files, project tasks, commands and local state.
 
-> Early public preview — v0.5.16
+> Early public preview — v0.5.16 Siri Preview 1
 
-## Download
+## Download for Windows x64
 
-Windows x64 builds are published on the [GitHub Releases page](https://github.com/Martin123132/PC-Bridge/releases).
+Open the [public Siri Preview 1 release](https://github.com/Martin123132/PC-Bridge/releases/tag/v0.5.16-siri-preview.1).
 
-For most users, download:
+- [Windows installer](https://github.com/Martin123132/PC-Bridge/releases/download/v0.5.16-siri-preview.1/PC-Bridge-Setup-0.5.16-Siri-Preview-Windows-x64.exe)
+- [Portable ZIP](https://github.com/Martin123132/PC-Bridge/releases/download/v0.5.16-siri-preview.1/PC-Bridge-0.5.16-Siri-Preview-Windows-x64.zip)
+- [SHA256SUMS.txt](https://github.com/Martin123132/PC-Bridge/releases/download/v0.5.16-siri-preview.1/SHA256SUMS.txt)
 
-- `PC-Bridge-Setup-0.5.16-Windows-x64.exe`
+The separate general v0.5.16 release is still a draft and is not a public download.
+The public preview is **unsigned**. Windows may show a publisher or SmartScreen
+warning; verify the SHA-256 and respect your Windows security policy. Do not
+disable Windows protections to install it.
 
-A portable ZIP is also provided:
+See [fresh-machine verification](docs/FRESH_MACHINE_TEST.md) for what was
+checked and what still needs a real account or phone.
 
-- `PC-Bridge-0.5.16-Windows-x64.zip`
-
-Verify downloads against `SHA256SUMS.txt` on the release.
-
-**Current preview builds are not yet code-signed**, so Windows SmartScreen may warn when you first run them.
 
 ## See it working
 
@@ -28,7 +29,7 @@ Verify downloads against `SHA256SUMS.txt` on the release.
 
 The video walks from opening PC Bridge, through the real ChatGPT setup, to a harmless action on the PC.
 
-## Siri Virtual Phone — source preview
+## Siri Virtual Phone
 
 PC Bridge now includes a **Connect Siri** page with a burgundy, phone-shaped workspace. It is part of the **same Windows application**, not a separate desktop app or an iOS emulator.
 
@@ -37,7 +38,7 @@ PC Bridge now includes a **Connect Siri** page with a burgundy, phone-shaped wor
 - The integrated iPhone-to-PC connection has been demonstrated, including launching Windows Apple Music. Individual Windows applications must already be installed and functioning.
 - The Siri connection starts locally and is controlled by the existing PC Bridge access settings. The same Calendar/Activity history remains available to other connected assistants.
 
-**Source-versus-download status:** the source preview is ahead of the previously published Windows installers. Existing GitHub Releases downloads may not yet contain the Siri phone interface. A refreshed installer will need separate clean-machine acceptance.
+The public Siri Preview 1 build includes Connect Siri. It is an opt-in, trusted-private-network preview, not a general Siri or internet endpoint.
 
 See [Siri and Apple Shortcuts setup](docs/SIRI_SHORTCUTS_SETUP.md). This repository does not contain personal pairing keys, owner-specific LAN addresses, or iPhone Shortcut exports.
 ## What it currently supports
@@ -56,17 +57,6 @@ See [Siri and Apple Shortcuts setup](docs/SIRI_SHORTCUTS_SETUP.md). This reposit
 - A shared Calendar/Activity record for work performed through supported clients.
 
 PC Bridge runs tools as the signed-in Windows user. **It is not an operating-system sandbox.**
-
-## Windows downloads
-
-Private/public release builds provide:
-
-- `PC-Bridge-Setup-0.5.16-Windows-x64.exe` — normal Windows installer.
-- `PC-Bridge-0.5.16-Windows-x64.zip` — portable fallback.
-
-The current preview build is **not code-signed**, so Windows SmartScreen may show an unknown-publisher warning. Verify the release against `SHA256SUMS.txt` before running it.
-
-See [docs/FRESH_MACHINE_TEST.md](docs/FRESH_MACHINE_TEST.md) for the clean-PC acceptance test.
 
 ## Quick start
 
@@ -123,7 +113,7 @@ PC Bridge has two permission layers:
 
 The stricter setting wins.
 
-Use the lowest authority that fits the job. Full access can run arbitrary PowerShell, cmd and Node commands as your Windows user.
+Use the lowest authority that fits the job. Full access has the permissions of your Windows account. Use **Pause access** to block Bridge work locally. To tear down a provider connection, use its explicit disconnect or revoke control; closing the window is not the same as revoking access.
 
 See [SECURITY.md](SECURITY.md).
 

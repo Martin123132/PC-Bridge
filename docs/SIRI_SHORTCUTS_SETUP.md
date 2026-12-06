@@ -1,10 +1,13 @@
 # Siri via Apple Shortcuts — developer integration guide
 
-**Source preview:** Connect Siri is integrated into the existing PC Bridge Windows application and has been tested on one PC with an iPhone Siri-triggered Shortcut. Published installer assets may lag behind this source update. This is not a general Siri AI/MCP tool connector.
+**Public preview:** Connect Siri is included in [v0.5.16 Siri Preview 1](https://github.com/Martin123132/PC-Bridge/releases/tag/v0.5.16-siri-preview.1).
+The physical iPhone Shortcut was demonstrated on one PC; the latest clean setup
+checks are tracked separately. This is not a general Siri AI/MCP tool connector.
+
 
 ## Prerequisites
 
-- A Windows PC with this development build running.
+- A Windows PC with Siri Preview 1 running.
 - iPhone on the same trusted private Wi-Fi/LAN as the PC.
 - Apple's Shortcuts app and Siri, on an iOS version that supports launching named shortcuts.
 - The owner explicitly enables PC Bridge access and Siri's separate local connection.
